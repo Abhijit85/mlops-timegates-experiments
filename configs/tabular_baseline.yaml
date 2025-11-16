@@ -1,0 +1,33 @@
+# Tabular baseline (Adult or synthetic)
+task: tabular
+output_dir: artifacts/runs
+
+data:
+  name: adult
+  test_size: 0.2
+  random_state: 42
+  fetch_from_openml: true
+
+budgets:
+  delta_tau_hours: 0.2
+  tau_label_hours: 0.05
+  tau_train_hours: 0.12
+  tau_eval_hours: 0.03
+
+scope:
+  labels_per_hour: 5000
+  iters_per_second: 15
+  eval_rows_per_second: 5000
+
+gates:
+  metrics:
+    - name: f1_binary
+      absolute_threshold: 0.85
+      delta_threshold: 0.01
+
+model:
+  kind: gradient_boosting
+  params:
+    n_estimators: 200
+    max_depth: 3
+    learning_rate: 0.1
