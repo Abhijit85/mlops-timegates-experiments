@@ -3,11 +3,13 @@ import argparse, os, yaml, csv, numpy as np
 
 from core.utils import set_all_seeds, ensure_dir, save_json, now_ts, snapshot_run_info
 from core.metrics import compute_metrics
-from core.gates import absolute_gate, delta_gate, metric_availability
+from core.gates import absolute_gate, metric_availability, gate_abs_timebounded, gate_rel_timebounded
 from core.scope import ScopeCalib, label_capacity, train_iterations, eval_capacity
 from core.datasets import load_tabular, load_vision_data
 from core.models_tabular import build_tabular_model, fit_tabular_with_budget
 from core.models_vision import build_resnet, train_with_time_budget, predict_logits
+from core.time_budget import plan_time_budget
+from core.build_state import BuildRegistry, BuildState
 
 def resolve_thresholds(cfg):
     abs_thr, delta_thr, metric_names = {}, {}, []
@@ -30,21 +32,48 @@ def run(cfg, seed=7):
         _yaml.safe_dump(cfg, f, sort_keys=False)
 
     metric_names, abs_thr, delta_thr = resolve_thresholds(cfg)
+    budgets_cfg = cfg.get("budgets", {})
+    delta_tau = float(budgets_cfg["delta_tau_hours"])
+    plan = plan_time_budget(delta_tau, cfg.get("steps"), budgets_cfg)
+
+    registry = BuildRegistry(cfg.get("build_registry_path", "artifacts/registry/build_states.json"))
+    prev_state = registry.latest(cfg["task"], promoted_only=True)
+    prev_metrics = prev_state.metrics if prev_state else {}
+    producer_info = dict(cfg.get("producer", {}))
+    producer_info.setdefault("pipeline", "experiments.run_experiment")
+    producer_info.update({"run_id": run_id, "seed": seed})
+    system_info = {
+        "model": cfg.get("model", {}),
+        "train": cfg.get("train", {}),
+        "scope": cfg.get("scope", {}),
+    }
+    dataset_info = {}
+    tau_label = float(plan.budgets.get("label", 0.0))
+    tau_train = float(plan.budgets.get("train", 0.0))
+    tau_eval = float(plan.budgets.get("eval", 0.0))
 
     if cfg["task"] == "tabular":
+        data_cfg = cfg["data"]
         X_train, X_val, y_train, y_val = load_tabular(
-            name=cfg["data"].get("name", "adult"),
-            test_size=cfg["data"].get("test_size", 0.2),
-            random_state=cfg["data"].get("random_state", 42),
-            fetch_from_openml=bool(cfg["data"].get("fetch_from_openml", True)),
+            name=data_cfg.get("name", "adult"),
+            test_size=data_cfg.get("test_size", 0.2),
+            random_state=data_cfg.get("random_state", 42),
+            fetch_from_openml=bool(data_cfg.get("fetch_from_openml", True)),
+            use_local_csv=bool(data_cfg.get("use_local_csv", False)),
+            local_csv_path=data_cfg.get("local_csv_path", ""),
+            local_target_column=data_cfg.get("local_target_column", ""),
         )
+        dataset_info = {
+            "name": data_cfg.get("name", "adult"),
+            "train_rows": int(X_train.shape[0]),
+            "val_rows": int(X_val.shape[0]),
+            "random_state": data_cfg.get("random_state", 42),
+            "local_csv_path": data_cfg.get("local_csv_path"),
+            "use_local_csv": bool(data_cfg.get("use_local_csv", False)),
+        }
         calib = ScopeCalib(labels_per_hour=cfg["scope"].get("labels_per_hour", 5000),
                            iters_per_second=cfg["scope"].get("iters_per_second", 20),
                            eval_rows_per_second=cfg["scope"].get("eval_rows_per_second", 5000))
-        tau_label = float(cfg["budgets"]["tau_label_hours"])
-        tau_train = float(cfg["budgets"]["tau_train_hours"])
-        tau_eval  = float(cfg["budgets"]["tau_eval_hours"])
-        delta_tau = float(cfg["budgets"]["delta_tau_hours"])
         assert (tau_label + tau_train + tau_eval) <= (delta_tau + 1e-9), "Budget split exceeds Δτ"
 
         cap_labels = label_capacity(tau_label, calib)
@@ -81,8 +110,6 @@ def run(cfg, seed=7):
             "budgets": {"tau_label_h": tau_label, "tau_train_h": tau_train, "tau_eval_h": tau_eval, "delta_tau_h": delta_tau},
             "metrics_sub": metrics_sub,
             "metrics_full": metrics_full,
-            "abs_accept_sub": absolute_gate(metrics_sub, abs_thr),
-            "abs_accept_full": absolute_gate(metrics_full, abs_thr),
             "metric_availability": int(M),
             "n_train_labeled": int(n_train),
             "iters": int(iters),
@@ -105,6 +132,12 @@ def run(cfg, seed=7):
             batch_size=int(cfg["train"]["batch_size"]),
             num_workers=int(cfg["train"]["num_workers"]),
         )
+        dataset_info = {
+            "data_root": cfg["data"]["data_root"],
+            "img_size": int(cfg["data"]["img_size"]),
+            "train_samples": int(len(train_loader.dataset)),
+            "val_samples": int(len(val_loader.dataset)),
+        }
 
         model = build_resnet(num_classes=num_classes, model_name=cfg["train"].get("model", "resnet18"))
         max_seconds = float(cfg["scope"].get("train_max_seconds", tau_train * 3600.0))
@@ -139,8 +172,6 @@ def run(cfg, seed=7):
             "budgets": {"tau_label_h": tau_label, "tau_train_h": tau_train, "tau_eval_h": tau_eval, "delta_tau_h": delta_tau},
             "metrics_sub": metrics_sub,
             "metrics_full": metrics_full,
-            "abs_accept_sub": absolute_gate(metrics_sub, abs_thr),
-            "abs_accept_full": absolute_gate(metrics_full, abs_thr),
             "metric_availability": int(M),
             "epochs_done": int(epochs_done),
             "eval_samples": int(k),
@@ -148,6 +179,51 @@ def run(cfg, seed=7):
         }
     else:
         raise ValueError(f"Unknown task: {cfg['task']}")
+
+    abs_accept_sub = gate_abs_timebounded(result["metrics_sub"], abs_thr, plan)
+    abs_accept_full = gate_abs_timebounded(result["metrics_full"], abs_thr, plan)
+    delta_accept_full = gate_rel_timebounded(prev_metrics, result["metrics_full"], delta_thr, plan)
+    promote = bool(abs_accept_full and delta_accept_full and (result["metric_availability"] == 1))
+    plan_info = {
+        "feasible": bool(plan.feasible),
+        "selected_required": plan.selected_required,
+        "selected_optional": plan.selected_optional,
+        "total_cost_h": plan.total_cost,
+        "required_cost_h": plan.required_cost,
+        "optional_cost_h": plan.optional_cost,
+        "delta_tau_h": plan.delta_tau,
+    }
+    result.update({
+        "abs_accept_sub": bool(abs_accept_sub),
+        "abs_accept_full": bool(abs_accept_full),
+        "delta_accept_full": bool(delta_accept_full),
+        "promote": promote,
+        "plan": plan_info,
+        "prev_metrics": prev_metrics,
+    })
+
+    time_window_info = {
+        "delta_tau_h": delta_tau,
+        "tau_label_h": tau_label,
+        "tau_train_h": tau_train,
+        "tau_eval_h": tau_eval,
+        "plan_cost_h": plan.total_cost,
+        "plan_feasible": plan.feasible,
+        "selected_required": plan.selected_required,
+        "selected_optional": plan.selected_optional,
+    }
+    build_state = BuildState(
+        task=cfg["task"],
+        build_id=os.path.basename(out_dir),
+        producer=producer_info,
+        system=system_info,
+        datasets=dataset_info,
+        time_window=time_window_info,
+        metrics=result["metrics_full"],
+        prev_metrics=prev_metrics,
+        promoted=promote,
+    )
+    registry.record(build_state)
 
     csv_path = os.path.join(out_dir, "metrics.csv")
     keys = sorted(result.keys())

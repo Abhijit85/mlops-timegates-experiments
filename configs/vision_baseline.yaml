@@ -14,6 +14,49 @@ budgets:
   tau_train_hours: 1.5
   tau_eval_hours: 0.25
 
+steps:
+  required:
+    - name: VisionBaseLabeling
+      kind: label
+      budget_hours: 0.25
+      cost:
+        setup: 0.05
+        exec: 0.20
+    - name: VisionBaseTraining
+      kind: train
+      budget_hours: 1.5
+      cost:
+        setup: 0.1
+        exec: 1.4
+    - name: VisionBaseEval
+      kind: eval
+      budget_hours: 0.25
+      cost:
+        setup: 0.05
+        exec: 0.20
+  optional:
+    - name: VisionExtraLabeling
+      kind: label
+      budget_hours: 0.15
+      cost:
+        setup: 0.03
+        exec: 0.12
+      gain: 0.3
+    - name: VisionExtendedTraining
+      kind: train
+      budget_hours: 0.5
+      cost:
+        setup: 0.05
+        exec: 0.45
+      gain: 0.7
+    - name: VisionExtendedEval
+      kind: eval
+      budget_hours: 0.2
+      cost:
+        setup: 0.02
+        exec: 0.18
+      gain: 0.5
+
 scope:
   labels_per_hour: 200
   eval_samples_per_sec: 400

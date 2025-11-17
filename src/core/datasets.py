@@ -1,5 +1,6 @@
 
 import os, warnings, numpy as np
+import pandas as pd
 from sklearn.datasets import make_classification
 from sklearn.model_selection import train_test_split
 
@@ -19,10 +20,27 @@ try:
 except Exception:
     HAS_TORCH = False
 
-def load_tabular(name: str = "adult", test_size: float = 0.2, random_state: int = 42, fetch_from_openml: bool = True):
+def load_tabular(name: str = "adult", test_size: float = 0.2, random_state: int = 42,
+                 fetch_from_openml: bool = True, use_local_csv: bool = False,
+                 local_csv_path: str = "", local_target_column: str = ""):
     # Returns X_train, X_val, y_train, y_val (numpy arrays).
     X, y = None, None
-    if fetch_from_openml and HAS_OPENML:
+    if use_local_csv and local_csv_path:
+        if os.path.isfile(local_csv_path):
+            df = pd.read_csv(local_csv_path)
+            target_col = local_target_column or df.columns[-1]
+            if target_col not in df.columns:
+                raise ValueError(f"Target column '{target_col}' not found in {local_csv_path}")
+            y_series = df[target_col]
+            try:
+                y = y_series.astype("category").cat.codes.values
+            except Exception:
+                y = y_series.values
+            features = df.drop(columns=[target_col])
+            X = pd.get_dummies(features, drop_first=False).values
+        else:
+            warnings.warn(f"Local CSV not found at {local_csv_path}; falling back to other sources.")
+    if fetch_from_openml and HAS_OPENML and X is None:
         try:
             from sklearn.datasets import fetch_openml
             ds = fetch_openml(name=name, version="active", as_frame=True)

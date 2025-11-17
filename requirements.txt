@@ -12,3 +12,4 @@ torchvision>=0.17
 
 # OpenML (optional)
 openml>=0.14.2
+pytest
