@@ -2,8 +2,6 @@
 
 This repository contains the code to reproduce **time‑bounded gating** and **metric‑availability** experiments for the paper:
 
-> *A Quantified Process to Optimize Trade‑Offs in MLOps Pipelines (Short Paper, WIP)* (double‑blind).
-
 It implements:
 - A persisted build tuple **⟨P,S,D,Tᵐˡ⟩** via a registry of `BuildState` artifacts (producer/system/datasets/time window/metrics metadata)
 - **Absolute / Delta** acceptance gates – both ideal and **Δτ‑bounded** variants backed by required/optional step feasibility
