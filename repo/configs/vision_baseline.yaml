@@ -1,0 +1,77 @@
+# Vision baseline (ImageFolder or CIFAR10 fallback)
+task: vision
+output_dir: artifacts/runs
+
+data:
+  name: imagenette
+  data_root: data/vision/imagenette
+  num_classes: 10
+  img_size: 224
+
+budgets:
+  delta_tau_hours: 2.0
+  tau_label_hours: 0.25
+  tau_train_hours: 1.5
+  tau_eval_hours: 0.25
+
+steps:
+  required:
+    - name: VisionBaseLabeling
+      kind: label
+      budget_hours: 0.25
+      cost:
+        setup: 0.05
+        exec: 0.20
+    - name: VisionBaseTraining
+      kind: train
+      budget_hours: 1.5
+      cost:
+        setup: 0.1
+        exec: 1.4
+    - name: VisionBaseEval
+      kind: eval
+      budget_hours: 0.25
+      cost:
+        setup: 0.05
+        exec: 0.20
+  optional:
+    - name: VisionExtraLabeling
+      kind: label
+      budget_hours: 0.15
+      cost:
+        setup: 0.03
+        exec: 0.12
+      gain: 0.3
+    - name: VisionExtendedTraining
+      kind: train
+      budget_hours: 0.5
+      cost:
+        setup: 0.05
+        exec: 0.45
+      gain: 0.7
+    - name: VisionExtendedEval
+      kind: eval
+      budget_hours: 0.2
+      cost:
+        setup: 0.02
+        exec: 0.18
+      gain: 0.5
+
+scope:
+  labels_per_hour: 200
+  eval_samples_per_sec: 400
+  train_max_seconds: 5400
+
+gates:
+  metrics:
+    - name: f1_macro
+      absolute_threshold: 0.70
+      delta_threshold: 0.01
+
+train:
+  batch_size: 32
+  lr: 0.001
+  max_epochs: 200
+  num_workers: 2
+  weight_decay: 0.0001
+  model: resnet18

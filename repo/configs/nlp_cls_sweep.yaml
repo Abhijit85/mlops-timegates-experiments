@@ -1,0 +1,39 @@
+# NLP Classification budget sweep: SST-2 + BERT-base
+task: nlp_cls
+output_dir: artifacts/runs
+
+data:
+  name: sst2
+  cache_dir: null
+
+model:
+  pretrained: bert-base-uncased
+
+sweep:
+  delta_tau_hours: [0.5, 1.0, 2.0]
+  # Classification labeling is cheaper (~1200 docs/hr), higher range
+  tau_label_hours: [0.0, 0.05, 0.1, 0.2, 0.3]
+  tau_train_hours: [0.1, 0.2, 0.3, 0.4]
+  tau_eval_hours:  [0.02, 0.05, 0.1]
+  constraint: sum_leq_delta_tau
+
+scope:
+  labels_per_hour: 1200
+
+noise:
+  label_flip_rate: 0.03
+
+eval_slices: [0.1, 0.3, 0.6, 1.0]
+
+gates:
+  metrics:
+    - name: accuracy
+      absolute_threshold: 0.80
+      delta_threshold: 0.02
+
+train:
+  lr: 2.0e-5
+  batch_size: 16
+  max_epochs: 3
+  eval_batch_size: 32
+  device: auto

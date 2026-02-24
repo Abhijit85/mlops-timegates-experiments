@@ -1,0 +1,37 @@
+# Budget sweep for tabular (grid + τ_label + τ_train + τ_eval ≤ Δτ)
+task: tabular
+output_dir: artifacts/runs
+
+data:
+  name: adult
+  test_size: 0.2
+  random_state: 42
+  fetch_from_openml: false
+  use_local_csv: true
+  local_csv_path: data/openml/adult_openml.csv
+  local_target_column: class
+
+sweep:
+  delta_tau_hours: 0.5
+  tau_label_hours: [0.0, 0.05, 0.1, 0.2, 0.3]
+  tau_train_hours: [0.1, 0.2, 0.3, 0.4]
+  tau_eval_hours:  [0.02, 0.05, 0.1]
+  constraint: "sum_leq_delta_tau"
+
+scope:
+  labels_per_hour: 5000
+  iters_per_second: 20
+  eval_rows_per_second: 8000
+
+gates:
+  metrics:
+    - name: f1_binary
+      absolute_threshold: 0.85
+      delta_threshold: 0.01
+
+model:
+  kind: gradient_boosting
+  params:
+    n_estimators: 300
+    max_depth: 3
+    learning_rate: 0.08
