@@ -1,0 +1,42 @@
+# NLP NER baseline: CoNLL-2003 with BERT-base
+# Entity-level F1 as primary metric
+task: nlp_ner
+output_dir: artifacts/runs
+
+data:
+  name: conll2003
+  cache_dir: null  # model cache (null -> auto-use /mnt/shared/shared_hf_home/hub if available)
+  dataset_cache_dir: null  # dataset cache (null -> $HOME/.cache/huggingface when using shared model cache)
+
+model:
+  pretrained: bert-base-cased
+
+budgets:
+  delta_tau_hours: 1.0
+  tau_label_hours: 0.7
+  tau_train_hours: 0.25
+  tau_eval_hours: 0.05
+
+# Labeling throughput assumption for this baseline (realistic NER annotation).
+scope:
+  labels_per_hour: 120
+
+# Label noise to simulate annotator disagreement
+noise:
+  label_flip_rate: 0.05
+
+# Evaluation slices for metric-availability M
+eval_slices: [0.05, 0.2, 0.5, 1.0]
+
+gates:
+  metrics:
+    - name: entity_f1
+      absolute_threshold: 0.50
+      delta_threshold: 0.02
+
+train:
+  lr: 2.0e-5
+  batch_size: 16
+  max_epochs: 5
+  eval_batch_size: 32
+  device: auto  # auto-detect GPU

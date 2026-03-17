@@ -21,6 +21,8 @@
 __pycache__/
 *.pyc
 .DS_Store
-artifacts /
-data /
+artifacts/
+data/hf_cache/
+data/voc_full/
+data/voc_full_git/
 data/vision/imagenette2-320.tgz

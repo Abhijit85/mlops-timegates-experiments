@@ -1,0 +1,73 @@
+# Pascal VOC 2012 semantic segmentation baseline (TIMEGATE)
+task: voc_segmentation
+output_dir: artifacts/runs
+
+data:
+  data_root: data/voc
+  year: "2012"
+  train_split: train
+  val_split: val
+  img_size: 320
+  download: false
+  max_val_samples: 500
+
+model:
+  name: fcn_resnet50
+  num_classes: 21
+  ignore_index: 255
+
+budgets:
+  delta_tau_hours: 8.0
+  tau_label_hours: 1.0
+  tau_train_hours: 6.0
+  tau_eval_hours: 1.0
+
+steps:
+  required:
+    - name: VOCSegLabeling
+      kind: label
+      budget_hours: 1.0
+      cost:
+        setup: 0.1
+        exec: 0.9
+    - name: VOCSegTraining
+      kind: train
+      budget_hours: 6.0
+      cost:
+        setup: 0.25
+        exec: 5.75
+    - name: VOCSegEval
+      kind: eval
+      budget_hours: 1.0
+      cost:
+        setup: 0.1
+        exec: 0.9
+  optional:
+    - name: VOCSegExtraTrain
+      kind: train
+      budget_hours: 1.0
+      cost:
+        setup: 0.05
+        exec: 0.95
+      gain: 0.8
+
+scope:
+  labels_per_hour: 45
+  eval_samples_per_sec: 30
+  train_max_seconds: 21600
+
+gates:
+  metrics:
+    - name: miou
+      absolute_threshold: 0.15
+      delta_threshold: 0.01
+
+train:
+  batch_size: 4
+  eval_batch_size: 4
+  lr: 2.0e-4
+  max_epochs: 20
+  num_workers: 2
+  weight_decay: 1.0e-4
+  device: auto
+

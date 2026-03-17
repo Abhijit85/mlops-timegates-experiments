@@ -1,20 +1,25 @@
-# Core
-numpy>=1.26
-pandas>=2.0
-scikit-learn>=1.3
-scipy>=1.11
-xgboost>=1.7
-pyyaml>=6.0.1
-tqdm>=4.66
-matplotlib>=3.8
+# Core runtime
+numpy>=1.26,<3
+pandas>=2.0,<3
+scikit-learn>=1.3,<2
+scipy>=1.11,<2
+xgboost>=1.7,<3
+pyyaml>=6.0.1,<7
+tqdm>=4.66,<5
+matplotlib>=3.8,<4
 
-# Vision (optional)
+# Data source support (tabular)
+openml>=0.14.2,<1
+
+# Vision / NLP experiments
 torch>=2.2
 torchvision>=0.17
-transformers>=4.36
-datasets>=2.16
-seqeval>=1.2.2
 
-# OpenML (optional)
-openml>=0.14.2
-pytest
+# NLP experiments
+# NOTE: CoNLL-2003 loader requires custom dataset script support, so keep datasets<3.
+transformers>=4.36,<5
+datasets>=2.16,<3
+seqeval>=1.2.2,<2
+
+# Tests
+pytest>=8,<9

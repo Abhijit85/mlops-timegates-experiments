@@ -28,6 +28,10 @@ python -m experiments.run_nli --config configs/nlp_nli_sweep.yaml --seed 7
 
 # vision demo (ImageNet subset + ResNet-50, pretrained weights cached after first download)
 python -m experiments.run_experiment --config configs/vision_baseline.yaml --seed 7
+
+# VOC 2012 (detection / segmentation)
+PYTHONPATH=src python -m experiments.run_voc --config configs/voc_detection_baseline.yaml --seed 7
+PYTHONPATH=src python -m experiments.run_voc --config configs/voc_segmentation_baseline.yaml --seed 7
 ```
 
 ### Upstream resources

@@ -1,0 +1,75 @@
+# Pascal VOC 2012 object detection baseline (TIMEGATE)
+task: voc_detection
+output_dir: artifacts/runs
+
+data:
+  data_root: data/voc
+  year: "2012"
+  train_split: train
+  val_split: val
+  download: false
+  include_difficult_train: false
+  include_difficult_eval: false
+  max_val_samples: 500
+
+model:
+  name: fasterrcnn_mobilenet_v3_large_320_fpn
+
+budgets:
+  delta_tau_hours: 8.0
+  tau_label_hours: 1.0
+  tau_train_hours: 6.0
+  tau_eval_hours: 1.0
+
+steps:
+  required:
+    - name: VOCDetLabeling
+      kind: label
+      budget_hours: 1.0
+      cost:
+        setup: 0.1
+        exec: 0.9
+    - name: VOCDetTraining
+      kind: train
+      budget_hours: 6.0
+      cost:
+        setup: 0.25
+        exec: 5.75
+    - name: VOCDetEval
+      kind: eval
+      budget_hours: 1.0
+      cost:
+        setup: 0.1
+        exec: 0.9
+  optional:
+    - name: VOCDetExtraTrain
+      kind: train
+      budget_hours: 1.0
+      cost:
+        setup: 0.05
+        exec: 0.95
+      gain: 0.8
+
+scope:
+  labels_per_hour: 45
+  eval_samples_per_sec: 15
+  train_max_seconds: 21600
+
+gates:
+  metrics:
+    - name: map50
+      absolute_threshold: 0.05
+      delta_threshold: 0.01
+    - name: mean_iou
+      absolute_threshold: 0.25
+      delta_threshold: 0.01
+
+train:
+  batch_size: 2
+  eval_batch_size: 2
+  lr: 2.0e-4
+  max_epochs: 20
+  num_workers: 2
+  weight_decay: 1.0e-4
+  device: auto
+
