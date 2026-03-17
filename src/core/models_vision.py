@@ -5,13 +5,25 @@ from torch import nn, optim
 from torch.utils.data import DataLoader
 import torchvision.models as models
 
-def build_resnet(num_classes: int = 10, model_name: str = "resnet18"):
+def _resolve_weights(model_name: str, pretrained: bool):
+    if not pretrained:
+        return None
     if model_name == "resnet18":
-        m = models.resnet18(weights=None)
+        return models.ResNet18_Weights.DEFAULT
+    if model_name == "resnet34":
+        return models.ResNet34_Weights.DEFAULT
+    if model_name == "resnet50":
+        return models.ResNet50_Weights.IMAGENET1K_V2
+    raise ValueError(f"Unsupported model for pretrained weights: {model_name}")
+
+def build_resnet(num_classes: int = 10, model_name: str = "resnet18", pretrained: bool = False):
+    weights = _resolve_weights(model_name, pretrained)
+    if model_name == "resnet18":
+        m = models.resnet18(weights=weights)
     elif model_name == "resnet34":
-        m = models.resnet34(weights=None)
+        m = models.resnet34(weights=weights)
     elif model_name == "resnet50":
-        m = models.resnet50(weights=None)
+        m = models.resnet50(weights=weights)
     else:
         raise ValueError(f"Unsupported model: {model_name}")
     m.fc = nn.Linear(m.fc.in_features, num_classes)

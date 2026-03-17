@@ -1,0 +1,38 @@
+task: nlp_nli
+output_dir: artifacts/runs
+
+data:
+  name: rte
+  cache_dir: null
+  max_length: 128
+
+model:
+  pretrained: bert-base-uncased
+
+sweep:
+  delta_tau_hours: [0.5, 1.0, 2.0]
+  tau_label_hours: [0.0, 0.05, 0.1, 0.2, 0.3]
+  tau_train_hours: [0.1, 0.2, 0.3, 0.4]
+  tau_eval_hours: [0.02, 0.05, 0.1]
+  constraint: sum_leq_delta_tau
+
+scope:
+  labels_per_hour: 300
+
+noise:
+  label_flip_rate: 0.03
+
+eval_slices: [0.1, 0.3, 0.6, 1.0]
+
+gates:
+  metrics:
+    - name: accuracy
+      absolute_threshold: 0.60
+      delta_threshold: 0.02
+
+train:
+  lr: 2.0e-5
+  batch_size: 16
+  max_epochs: 5
+  eval_batch_size: 32
+  device: auto

@@ -1,0 +1,26 @@
+# Created by venv; see https://docs.python.org/3/library/venv.html
+*
+!.gitignore
+!configs/
+!configs/nlp_nli_sweep.yaml
+!experiments/
+!experiments/run_nli.py
+!scripts/
+!scripts/analyze_results.py
+!scripts/sweep_all_tasks.py
+!src/
+!src/core/
+!src/core/metrics_nlp.py
+!src/core/models_nlp.py
+!tests/
+!tests/test_metrics_nlp.py
+!paper/
+!paper/timegate.bib
+!paper/timegate.tex
+!EXPERIMENT_GUIDE.md
+__pycache__/
+*.pyc
+.DS_Store
+artifacts /
+data /
+data/vision/imagenette2-320.tgz

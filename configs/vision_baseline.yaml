@@ -3,10 +3,23 @@ task: vision
 output_dir: artifacts/runs
 
 data:
-  name: imagenette
+  name: imagenet_subset
   data_root: data/vision/imagenette
   num_classes: 10
   img_size: 224
+  noise:
+    train:
+      label_flip_prob: 0.10
+      image_noise_std: 0.05
+    val:
+      label_flip_prob: 0.04
+      image_noise_std: 0.02
+  labeling_sim:
+    annotator_rate_multiplier_mean: 1.0
+    annotator_rate_multiplier_std: 0.25
+    latency_mean_hours: 0.5
+    latency_std_hours: 0.2
+    latency_distribution: normal
 
 budgets:
   delta_tau_hours: 2.0
@@ -74,4 +87,5 @@ train:
   max_epochs: 200
   num_workers: 2
   weight_decay: 0.0001
-  model: resnet18
+  model: resnet50
+  pretrained: true

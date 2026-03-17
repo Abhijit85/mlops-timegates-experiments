@@ -3,12 +3,17 @@ numpy>=1.26
 pandas>=2.0
 scikit-learn>=1.3
 scipy>=1.11
+xgboost>=1.7
 pyyaml>=6.0.1
 tqdm>=4.66
+matplotlib>=3.8
 
 # Vision (optional)
 torch>=2.2
 torchvision>=0.17
+transformers>=4.36
+datasets>=2.16
+seqeval>=1.2.2
 
 # OpenML (optional)
 openml>=0.14.2

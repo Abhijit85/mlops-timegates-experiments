@@ -6,10 +6,25 @@ data:
   name: adult
   test_size: 0.2
   random_state: 42
-  fetch_from_openml: false
-  use_local_csv: true
+  fetch_from_openml: true
+  use_local_csv: false
   local_csv_path: data/openml/adult_openml.csv
   local_target_column: class
+  noise:
+    train:
+      label_flip_prob: 0.08
+      missing_value_prob: 0.01
+      feature_noise_std: 0.05
+    val:
+      label_flip_prob: 0.03
+      missing_value_prob: 0.005
+      feature_noise_std: 0.02
+  labeling_sim:
+    annotator_rate_multiplier_mean: 1.0
+    annotator_rate_multiplier_std: 0.2
+    latency_mean_hours: 0.25
+    latency_std_hours: 0.1
+    latency_distribution: normal
 
 budgets:
   delta_tau_hours: 0.2
@@ -65,15 +80,19 @@ scope:
   iters_per_second: 15
   eval_rows_per_second: 5000
 
+metric_slices: [0.05, 0.2, 0.5, 1.0]
+
 gates:
   metrics:
     - name: f1_binary
-      absolute_threshold: 0.85
-      delta_threshold: 0.01
+      absolute_threshold: 0.9
+      delta_threshold: 0.02
 
 model:
-  kind: gradient_boosting
+  kind: xgboost
   params:
-    n_estimators: 200
-    max_depth: 3
+    n_estimators: 400
+    max_depth: 6
     learning_rate: 0.1
+    subsample: 0.8
+    colsample_bytree: 0.8
