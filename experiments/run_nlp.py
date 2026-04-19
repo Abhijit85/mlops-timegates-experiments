@@ -15,8 +15,16 @@ from __future__ import annotations
 import argparse
 import os
 import sys
+from pathlib import Path
+
 import yaml
 import numpy as np
+
+# Make module execution work without requiring PYTHONPATH=src.
+_REPO_ROOT = Path(__file__).resolve().parent.parent
+_SRC_ROOT = _REPO_ROOT / "src"
+if str(_SRC_ROOT) not in sys.path:
+    sys.path.insert(0, str(_SRC_ROOT))
 
 from core.utils import set_all_seeds, ensure_dir, save_json, now_ts, snapshot_run_info
 from core.gates import (

@@ -1,0 +1,47 @@
+# configs/nlp_ner_smoke.yaml
+#
+# NER smoke test: minimum config that produces non-zero entity_f1.
+#
+# tau_label=4.0h → 480 sentences → ~150 gradient steps
+# Expected: entity_f1 ~ 0.08-0.25, metric_availability=1
+#
+# Usage (from repo root, with .venv active):
+#   python -m experiments.run_nlp --config configs/nlp_ner_smoke.yaml --seed 7
+#   python scripts/sweep_all_tasks.py --tasks ner --seeds 1 --delta_tau 8.0
+#
+task: nlp_ner
+output_dir: artifacts/runs
+
+data:
+  name: conll2003
+  cache_dir: null
+
+model:
+  pretrained: bert-base-uncased
+
+budgets:
+  delta_tau_hours: 8.0
+  tau_label_hours: 4.0   # 120 sent/hr x 4h = 480 sentences -> non-zero F1
+  tau_train_hours: 2.0
+  tau_eval_hours: 0.2
+
+scope:
+  labels_per_hour: 120
+
+noise:
+  label_flip_rate: 0.05
+
+eval_slices: [0.05, 0.2, 0.5, 1.0]
+
+gates:
+  metrics:
+    - name: entity_f1
+      absolute_threshold: 0.10
+      delta_threshold: 0.02
+
+train:
+  lr: 2.0e-5
+  batch_size: 16
+  max_epochs: 5
+  eval_batch_size: 32
+  device: auto

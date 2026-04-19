@@ -2,11 +2,13 @@
 *
 !.gitignore
 !configs/
+!configs/nlp_ner_smoke.yaml
 !configs/nlp_nli_sweep.yaml
 !experiments/
 !experiments/run_nli.py
 !scripts/
 !scripts/analyze_results.py
+!scripts/analyze_results_fixed.py
 !scripts/sweep_all_tasks.py
 !src/
 !src/core/
@@ -18,6 +20,8 @@
 !paper/timegate.bib
 !paper/timegate.tex
 !EXPERIMENT_GUIDE.md
+!run_llama_sweep.py
+!run_llama_sweep_fixed.py
 __pycache__/
 *.pyc
 .DS_Store

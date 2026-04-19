@@ -2,9 +2,17 @@ from __future__ import annotations
 
 import argparse
 import os
+import sys
+from pathlib import Path
 
 import numpy as np
 import yaml
+
+# Make module execution work without requiring PYTHONPATH=src.
+_REPO_ROOT = Path(__file__).resolve().parent.parent
+_SRC_ROOT = _REPO_ROOT / "src"
+if str(_SRC_ROOT) not in sys.path:
+    sys.path.insert(0, str(_SRC_ROOT))
 
 from core.build_state import BuildRegistry, BuildState
 from core.gates import absolute_gate, gate_abs_timebounded, gate_rel_timebounded, metric_availability
