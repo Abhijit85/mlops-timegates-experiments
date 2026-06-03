@@ -8,14 +8,37 @@
 !experiments/run_nli.py
 !scripts/
 !scripts/analyze_results.py
+<<<<<<< HEAD
 !scripts/analyze_results_fixed.py
+=======
+!scripts/baseline_comparison.py
+!scripts/benchmark_cycle_runner.py
+!scripts/continual_adaptation_stream.py
+!scripts/disagreement_forensics.py
+!scripts/granular_table1.py
+!scripts/slice_sampling_ablation.py
+>>>>>>> 5d92bf46 (code changes)
 !scripts/sweep_all_tasks.py
 !src/
 !src/core/
+!src/core/binomial_intervals.py
+!src/core/ci_gates.py
+!src/core/fixed_binomial.py
 !src/core/metrics_nlp.py
 !src/core/models_nlp.py
+!src/core/sprt.py
 !tests/
+!tests/test_benchmark_cycle_runner.py
+!tests/test_binomial_intervals.py
+!tests/test_baseline_comparison.py
+!tests/test_ci_gates.py
+!tests/test_continual_adaptation_stream.py
+!tests/test_disagreement_forensics.py
+!tests/test_fixed_binomial.py
+!tests/test_granular_table1.py
 !tests/test_metrics_nlp.py
+!tests/test_slice_sampling_ablation.py
+!tests/test_sprt.py
 !paper/
 !paper/timegate.bib
 !paper/timegate.tex
