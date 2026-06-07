@@ -19,7 +19,7 @@ from __future__ import annotations
 import json
 import os
 from dataclasses import dataclass
-from typing import Any, Callable, List, Optional, Sequence, Tuple
+from typing import Any, Callable, Iterable, List, Optional, Sequence, Tuple
 
 import numpy as np
 
@@ -170,10 +170,27 @@ def _subsample_for_cycle(train_ds, cfg: CycleConfig):
 
 def default_grid(benchmark: str, theta: float, n_seeds: int = 4) -> List[CycleConfig]:
     """Return the 3 x 3 x n_seeds grid used by the SST-2 experiments."""
+    return custom_grid(
+        benchmark=benchmark,
+        theta=theta,
+        tau_labels=(0.25, 0.50, 1.00),
+        tau_trains=(0.25, 0.50, 1.00),
+        n_seeds=n_seeds,
+    )
+
+
+def custom_grid(
+    benchmark: str,
+    theta: float,
+    tau_labels: Iterable[float],
+    tau_trains: Iterable[float],
+    n_seeds: int = 4,
+) -> List[CycleConfig]:
+    """Return an arbitrary tau_label x tau_train x seed grid."""
     out = []
     cycle_id = 0
-    for tau_label in (0.25, 0.50, 1.00):
-        for tau_train in (0.25, 0.50, 1.00):
+    for tau_label in tau_labels:
+        for tau_train in tau_trains:
             for seed in range(n_seeds):
                 out.append(
                     CycleConfig(
@@ -187,6 +204,19 @@ def default_grid(benchmark: str, theta: float, n_seeds: int = 4) -> List[CycleCo
                 )
                 cycle_id += 1
     return out
+
+
+def shard_configs(
+    cycle_configs: Sequence[CycleConfig],
+    shard_index: int,
+    num_shards: int,
+) -> List[CycleConfig]:
+    """Round-robin shard configs for parallel execution."""
+    if num_shards <= 0:
+        raise ValueError("num_shards must be positive")
+    if not 0 <= shard_index < num_shards:
+        raise ValueError("shard_index must be in [0, num_shards)")
+    return [cfg for i, cfg in enumerate(cycle_configs) if (i % num_shards) == shard_index]
 
 
 if __name__ == "__main__":

@@ -94,6 +94,31 @@ def test_default_grid_matches_three_by_three_seed_grid():
     assert grid[-1] == runner.CycleConfig(17, 1.00, 1.00, 0.90, 1, "agnews")
 
 
+def test_custom_grid_builds_fine_tau_sweep():
+    grid = runner.custom_grid(
+        "tweeteval_hate",
+        theta=0.62,
+        tau_labels=(0.05, 0.10, 1.00),
+        tau_trains=(0.10, 0.50),
+        n_seeds=2,
+    )
+
+    assert len(grid) == 12
+    assert grid[0] == runner.CycleConfig(0, 0.05, 0.10, 0.62, 0, "tweeteval_hate")
+    assert grid[-1] == runner.CycleConfig(11, 1.00, 0.50, 0.62, 1, "tweeteval_hate")
+
+
+def test_shard_configs_round_robins_grid():
+    grid = runner.default_grid("agnews", theta=0.90, n_seeds=1)
+    shard0 = runner.shard_configs(grid, shard_index=0, num_shards=3)
+    shard1 = runner.shard_configs(grid, shard_index=1, num_shards=3)
+    shard2 = runner.shard_configs(grid, shard_index=2, num_shards=3)
+
+    assert [cfg.cycle_id for cfg in shard0] == [0, 3, 6]
+    assert [cfg.cycle_id for cfg in shard1] == [1, 4, 7]
+    assert [cfg.cycle_id for cfg in shard2] == [2, 5, 8]
+
+
 def test_load_for_benchmark_rejects_unknown_name():
     with pytest.raises(ValueError, match="Unknown benchmark"):
         runner._load_for_benchmark("unknown")
