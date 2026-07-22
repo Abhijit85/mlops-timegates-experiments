@@ -6,6 +6,7 @@
 %%   [REF-*]    placeholders = confirm/add bibliography entries
 %%   \blindreview           = remove for camera-ready
 %%
+\PassOptionsToPackage{table}{xcolor}
 \documentclass[11pt]{article}
 \usepackage[review]{acl}          % <- change to \usepackage{acl} for camera-ready
 
@@ -36,6 +37,7 @@
 
 %% Misc
 \usepackage{enumitem}
+\usepackage{xspace}
 \usepackage{microtype}
 
 %% Custom macros
@@ -71,7 +73,7 @@
 %% ─────────────────────────────────────────────────────────────────────────────
 \begin{abstract}
 Annotation is the dominant bottleneck in NLP system development:
-labeling budgets—not model architectures—govern what a team can deliver
+labeling budgets--not model architectures--govern what a team can deliver
 within a sprint.  Yet promotion decisions (``is this model ready to
 deploy?'') are made intuitively despite automated MLOps pipelines.
 We introduce \timegate, a quantitative framework that formalizes
@@ -142,6 +144,18 @@ concrete contributions:
         slice of evaluation data) produces the same gate decision as a
         full evaluation—critical for time-constrained NLP evaluation.
 \end{enumerate}
+
+\paragraph{Venue fit.}
+The problem setting sits at the intersection of four topics that are
+explicitly in scope for modern representation-learning venues: lifelong
+and continual adaptation (promotion decisions across successive cycles),
+probabilistic methods and uncertainty quantification (confidence
+sequences, Bayesian shrinkage, and prediction-powered estimators),
+learning theory (the crossover analysis governing rule choice), and
+safety/sustainability (avoiding unsafe promotions while reducing
+evaluation and retraining cost). The contribution is therefore not a new
+model architecture but a decision layer for learned systems under shift,
+where statistical validity and deployment efficiency matter jointly.
 
 We evaluate \timegate on CoNLL-2003 NER and SST-2 classification
 using BERT-base \citep{devlin2019bert} across 41 feasible budget
@@ -301,6 +315,8 @@ entity F1 $\geq 0.50$ (absolute) and $\Delta\text{F1} \geq 0.02$
 (relative) for NER; accuracy $\geq 0.80$ and $\Delta\text{acc} \geq 0.02$
 for SST-2 classification.  These conservative thresholds minimize
 regression risk while admitting partially-labeled models.
+
+For the sequential baselines that inspect labeled examples one at a time, we replace truncated SPRT peeking with an anytime-valid confidence sequence on pool accuracy, obtained by inverting a Beta$(a_0,b_0)$--Binomial mixture martingale via Ville's inequality \citep{lai1976confidence,howard2021timeuniform,kaufmann2021mixture}. Time-uniform coverage $\Pr(\exists\,t:\ a \notin C_t) \leq \alpha$ holds for any proper prior; we use the Jeffreys prior $a_0=b_0=\tfrac12$. Unlike Wilson or Clopper--Pearson intervals, which are valid only at a fixed $t$, $C_t$ remains valid under the optional stopping a budgeted gate performs: promote once $\inf C_t > \theta$ and hold once $\sup C_t < \theta$.
 
 \subsection{Metric-Availability Signal $\Msig$}
 \label{sec:model:M}

@@ -36,13 +36,14 @@ def test_run_all_gates_returns_one_row_per_cycle_and_method():
     cycles = _synth_cycles(n_cycles=3, n_val=80, theta=0.85, seed=2)
     df = run_all_gates(cycles, fraction=0.10, width_target=0.50)
 
-    assert len(df) == 18
+    assert len(df) == 21
     assert set(df["method"]) == {
         "timegate",
         "ci-wilson",
         "ci-cp",
         "ci-width",
         "sprt",
+        "conf-seq",
         "fixed-binom",
     }
     assert set(df["decision"]).issubset({"promote", "hold", "abstain"})
@@ -66,8 +67,15 @@ def test_pareto_sweep_labels_knobs():
 
     assert {"fraction", "alpha"} == set(pareto["knob_kind"])
     assert {"timegate", "fixed-binom"}.issubset(set(pareto["method"]))
-    assert {"ci-wilson", "ci-cp", "ci-width", "sprt"}.issubset(set(pareto["method"]))
+    assert {"ci-wilson", "ci-cp", "ci-width", "sprt", "conf-seq"}.issubset(set(pareto["method"]))
     assert pareto["fraction_of_full_mean"].between(0, 1).all()
+
+
+def test_run_all_gates_includes_proxy_methods_when_scores_exist():
+    cycles = _synth_cycles(n_cycles=2, n_val=80, theta=0.85, seed=2, include_scores=True)
+    df = run_all_gates(cycles, fraction=0.10, width_target=0.50)
+
+    assert {"ppi++", "stratified", "conf-seq"}.issubset(set(df["method"]))
 
 
 def test_summarize_empty_input_returns_empty_table():

@@ -8,7 +8,10 @@ Given a pool of cycle records, this script runs:
 3. CIGate with Clopper-Pearson intervals;
 4. CIWidthStopping;
 5. SPRT;
-6. FixedBudgetBinomial.
+6. FixedBudgetBinomial;
+7. ConfSeqGate;
+8. PPIGate;
+9. StratifiedGate.
 
 It reports per-gate cost, empirical false-promote and false-hold rates,
 silent-mis-promotion rate, and agreement with the full-evaluation decision.
@@ -32,8 +35,11 @@ if str(SRC) not in sys.path:
 
 from core.binomial_intervals import wilson  # noqa: E402
 from core.ci_gates import CIGate, CIWidthStoppingGate  # noqa: E402
+from core.confidence_sequence import ConfSeqGate  # noqa: E402
 from core.fixed_binomial import FixedBudgetBinomial  # noqa: E402
+from core.ppi_gate import PPIGate  # noqa: E402
 from core.sprt import SPRT  # noqa: E402
+from core.stratified_gate import StratifiedGate  # noqa: E402
 
 
 @dataclass(frozen=True)
@@ -152,9 +158,40 @@ def run_all_gates(
         )
         push("sprt", result.n_used, result.decision, {"llr": result.llr})
 
+        result = ConfSeqGate(theta, alpha=ci_alpha).decide_stream(correct, min_n=30, max_n=n_total)
+        push("conf-seq", result.n_used, result.decision, {"ci_lo": result.lo, "ci_hi": result.hi})
+
         n_fixed = max(1, int(round(fraction * n_total)))
         result = FixedBudgetBinomial(theta, alpha=alpha).decide_stream(correct, n_fixed)
         push("fixed-binom", result.n_used, result.decision, {"pvalue": result.pvalue})
+
+        scores = cycle.get("scores")
+        if scores is not None:
+            scores = np.asarray(scores, dtype=float)
+            ppi = PPIGate(theta, alpha=alpha).decide(
+                preds, labels, scores, n=n_fixed, rng_seed=seed
+            )
+            push(
+                "ppi++",
+                ppi.n_used,
+                ppi.decision,
+                {
+                    "estimate": ppi.estimate,
+                    "ci_lo": ppi.lo,
+                    "ci_hi": ppi.hi,
+                    "lambda_hat": ppi.lambda_hat,
+                },
+            )
+
+            stratified = StratifiedGate(theta, alpha=alpha, allocation="neyman").decide(
+                preds, labels, scores, budget=n_fixed, rng_seed=seed
+            )
+            push(
+                "stratified",
+                stratified.n_used,
+                stratified.decision,
+                {"estimate": stratified.estimate, "ci_lo": stratified.lo, "ci_hi": stratified.hi},
+            )
 
     return pd.DataFrame(rows)
 
@@ -224,7 +261,7 @@ def pareto_sweep(cycles: Sequence[Dict[str, Any]]) -> pd.DataFrame:
     for alpha in alphas:
         summary = summarize(run_all_gates(cycles, alpha=alpha, ci_alpha=alpha))
         for _, row in summary.iterrows():
-            if row["method"] in ("ci-wilson", "ci-cp", "ci-width", "sprt"):
+            if row["method"] in ("ci-wilson", "ci-cp", "ci-width", "sprt", "conf-seq"):
                 rows.append({**row.to_dict(), "knob_value": alpha, "knob_kind": "alpha"})
 
     return pd.DataFrame(rows)
@@ -240,6 +277,12 @@ def load_cycles_jsonl(path: str) -> List[Dict[str, Any]]:
             obj = json.loads(line)
             obj["predictions"] = np.asarray(obj["predictions"], dtype=int)
             obj["labels"] = np.asarray(obj["labels"], dtype=int)
+            if "scores" in obj and obj["scores"] is not None:
+                obj["scores"] = np.asarray(obj["scores"], dtype=float)
+            elif "probs" in obj and obj["probs"] is not None:
+                probs = np.asarray(obj["probs"], dtype=float)
+                if probs.ndim == 2:
+                    obj["scores"] = probs.max(axis=1)
             out.append(obj)
     return out
 
@@ -249,6 +292,7 @@ def _synth_cycles(
     n_val: int = 1000,
     theta: float = 0.85,
     seed: int = 0,
+    include_scores: bool = False,
 ) -> List[Dict[str, Any]]:
     """Synthesize cycles near threshold for end-to-end smoke testing."""
     rng = np.random.default_rng(seed)
@@ -258,15 +302,17 @@ def _synth_cycles(
         true_p = float(np.clip(true_p, 0.5, 0.999))
         preds = (rng.random(n_val) < true_p).astype(int)
         labels = np.ones(n_val, dtype=int)
-        cycles.append(
-            {
-                "cycle_id": i,
-                "predictions": preds,
-                "labels": labels,
-                "theta": theta,
-                "cycle_seed": i,
-            }
-        )
+        cycle = {
+            "cycle_id": i,
+            "predictions": preds,
+            "labels": labels,
+            "theta": theta,
+            "cycle_seed": i,
+        }
+        if include_scores:
+            noise = rng.random(n_val)
+            cycle["scores"] = np.clip(0.8 * preds + 0.2 * noise, 1e-4, 1 - 1e-4)
+        cycles.append(cycle)
     return cycles
 
 
