@@ -127,8 +127,8 @@ See `bayes_crossover_spec.md` for the full derivation and validation criteria.
 ```bash
 # Hate (you already have both inputs):
 python3 bayes_crossover.py \
-    --pool /mnt/data1/achakr40/mlops-timegates-experiments/logs/tweeteval_hate_pool.jsonl \
-    --disagreement-csv /mnt/data1/achakr40/mlops-timegates-experiments/artifacts/hard_cycle_post_hoc_tweeteval_hate_disagreement.csv \
+    --pool logs/tweeteval_hate_pool.jsonl \
+    --disagreement-csv artifacts/hard_cycle_post_hoc_tweeteval_hate_disagreement.csv \
     --budgets 5 10 20 50 100 \
     --bandwidth scott silverman \
     --out artifacts/bayes_crossover_tweeteval_hate.csv \
@@ -136,8 +136,8 @@ python3 bayes_crossover.py \
 
 # Skewed:
 python3 bayes_crossover.py \
-    --pool /mnt/data1/achakr40/mlops-timegates-experiments/logs/tweeteval_skewed_pool.jsonl \
-    --disagreement-csv /mnt/data1/achakr40/mlops-timegates-experiments/artifacts/hard_cycle_post_hoc_tweeteval_skewed_disagreement.csv \
+    --pool logs/tweeteval_skewed_pool.jsonl \
+    --disagreement-csv artifacts/hard_cycle_post_hoc_tweeteval_skewed_disagreement.csv \
     --budgets 5 10 20 50 100 \
     --bandwidth scott silverman \
     --out artifacts/bayes_crossover_tweeteval_skewed.csv \
@@ -147,8 +147,8 @@ python3 bayes_crossover.py \
 # disagreement runner -- 0.55 ... 0.90 was tuned for hate but AG News
 # clusters at ~0.95, so extend to 0.95 there):
 python3 bayes_crossover.py \
-    --pool /mnt/data1/achakr40/mlops-timegates-experiments/logs/agnews_pool.jsonl \
-    --disagreement-csv /mnt/data1/achakr40/mlops-timegates-experiments/artifacts/hard_cycle_post_hoc_agnews_disagreement.csv \
+    --pool logs/agnews_pool.jsonl \
+    --disagreement-csv artifacts/hard_cycle_post_hoc_agnews_disagreement.csv \
     --budgets 5 10 20 50 100 \
     --bandwidth scott silverman \
     --out artifacts/bayes_crossover_agnews.csv \
